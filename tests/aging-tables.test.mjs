@@ -2,7 +2,7 @@
    path with their unit names and sources intact. Run: node tests/aging-tables.test.mjs */
 
 import assert from 'node:assert/strict';
-import { agingTables, agingSentence } from '../src/lib/aging-tables.mjs';
+import { agingTables, agingSentence, agingExtremes } from '../src/lib/aging-tables.mjs';
 import { dpTableHtml, makeRegionNamer } from '../src/lib/dp-table.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -36,6 +36,13 @@ const trZh = agingSentence(tr, 'zh');
 assert.ok(trZh.includes('TÜİK'), 'zh sentence should carry the source');
 assert.ok(/\d+(\.\d+)?%/.test(trZh), 'zh sentence should carry a percentage');
 assert.ok(agingSentence(tr, 'en').startsWith('In '), 'en sentence should read as English prose');
+
+// The summary table and the sentence must name the same extremes for every country.
+for (const c of aging) {
+  const { hi, lo } = agingExtremes(c);
+  const zh = agingSentence(c, 'zh');
+  assert.ok(zh.includes(`${hi.nameLocal}（${hi.pct}%）`) && zh.includes(`${lo.nameLocal}（${lo.pct}%）`), `${c.cc}: summary extremes differ from sentence`);
+}
 
 // Taiwan comes from a topojson, not a geojson — the one shape exception.
 const tw = aging.find(c => c.cc === 'tw');

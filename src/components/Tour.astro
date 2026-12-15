@@ -105,6 +105,7 @@
   /* Reveal helpers — always drive the site's real controls, never re-implement state. */
   const clickIf = (sel) => { const el = document.querySelector(sel); if (el) el.click(); };
   const goTab = (name) => () => clickIf(`.mt-btn[data-tab="${name}"]`);
+  const goSub = (name) => () => { clickIf('.mt-btn[data-tab="refs"]'); clickIf(`.st-btn[data-sub="${name}"]`); };
   const goStep = (n) => () => { clickIf('.mt-btn[data-tab="calc"]'); clickIf(`.wizard-steps li[data-step="${n}"]`); };
 
   /* ── Main tour: condensed, the 10 things a first-time visitor needs ── */
@@ -142,7 +143,7 @@
     { target: '.map-section .map-controls', icon: '🌍', before: goTab('map'), place: 'bottom', timeout: 4000,
       text: T('「全球地圖」預設是地球儀，各國以 PM2.5 或可調控失智風險著色。點任一國（或用選單）可以下鑽看該國各行政區的細節。',
               'The map tab opens on a globe shaded by PM2.5 or modifiable dementia risk. Click a country (or use the dropdown) to drill into its regional detail.') },
-    { target: '.calc-provenance .dp-tabs', icon: '📚', before: goTab('refs'), place: 'bottom', timeout: 4000,
+    { target: '.calc-provenance .dp-tabs', icon: '📚', before: goSub('coverage'), place: 'bottom', timeout: 4000,
       text: T('「資料與文獻」誠實揭露每一類資料的齊全度：切換上方類型，表格會列出各國的來源與年份，以及是否已接入工具。',
               'The data tab is an honest disclosure of coverage: switch the data type and the table lists every country\'s source, year, and whether it is wired in yet.') },
     { target: '#tour-help', icon: '🔁', before: goTab('calc'), place: 'bottom',
@@ -195,10 +196,10 @@
     refs: {
       anchor: '.calc-provenance .section-heading',
       steps: [
-        { target: '.dp-controls', icon: '🔎', before: goTab('refs'), place: 'bottom', timeout: 4000,
+        { target: '.dp-controls', icon: '🔎', before: goSub('coverage'), place: 'bottom', timeout: 4000,
           text: T('可以搜尋國家，或勾「只顯示有資料」，快速看哪些國家已經接入工具。',
                   'Search for a country, or tick "only with data" to see which countries are already wired in.') },
-        { target: '.calc-refs', icon: '📄', before: goTab('refs'), place: 'top', timeout: 4000,
+        { target: '.calc-refs', icon: '📄', before: goSub('sources'), place: 'top', timeout: 4000,
           text: T('最下面是完整的參考文獻與資料庫清單——每個數字都可以追到出處。',
                   'At the bottom is the full reference list — every number here can be traced to its source.') },
       ],

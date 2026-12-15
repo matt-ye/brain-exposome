@@ -101,14 +101,20 @@ export function agingTables(lang = 'zh') {
   return out;
 }
 
+/* Highest / lowest named unit and the national figure — shared by the sentence and the
+   one-row-per-country summary table, so the two can never disagree. */
+export function agingExtremes(entry) {
+  /* Only named units can appear in a quotable sentence — a bare code cites nothing. */
+  const usable = entry.units.filter(u => u.named);
+  const pool = usable.length ? usable : entry.units;
+  return { hi: pool[0], lo: pool[pool.length - 1], nat: entry.meta.national_pct_unweighted };
+}
+
 /* A single quotable sentence per country: highest unit, lowest unit, national figure,
    source and year all in one clause — the shape answer engines lift verbatim. */
 export function agingSentence(entry, lang = 'zh') {
-  const { country, meta, units } = entry;
-  /* Only named units can appear in a quotable sentence — a bare code cites nothing. */
-  const usable = units.filter(u => u.named);
-  const pool = usable.length ? usable : units;
-  const hi = pool[0], lo = pool[pool.length - 1];
+  const { country, meta } = entry;
+  const { hi, lo } = agingExtremes(entry);
   const label = lang === 'en' ? (u) => u.name : (u) => u.nameLocal;
   const nat = meta.national_pct_unweighted;
   const year = meta.year;
