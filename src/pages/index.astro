@@ -4,7 +4,7 @@ import T from '../components/T.astro';
 import Tour from '../components/Tour.astro';
 import provenance from '../../public/data/data-provenance.json';
 import { dpTableHtml, makeRegionNamer } from '../lib/dp-table.mjs';
-import { agingTables, agingSentence } from '../lib/aging-tables.mjs';
+import { agingTables, agingSentence, agingExtremes } from '../lib/aging-tables.mjs';
 import { structuredData } from '../lib/dataset-ld.mjs';
 
 /* Render the data tables at build time, not in the browser.
@@ -18,7 +18,6 @@ const dpInitial = dpTableHtml(provenance, {
 });
 
 const aging = agingTables('zh');
-const AGING_TOP_N = 5;
 
 /* Dataset / WebApplication / MedicalWebPage nodes, generated from the data files'
    own meta so they cannot drift from the data. */
@@ -39,13 +38,16 @@ const extraLd = structuredData();
         en="Take about 5 minutes to see which brain-health habits are already in good shape, which are worth working on, and how the air where you've lived adds up. Runs entirely in your browser — nothing is uploaded."
       /></p>
 
-      <!-- Intro: three collapsible cards (story / privacy / disclaimer) — native <details>, no JS needed -->
+      <!-- The safety line never hides behind a tab; the rest of the disclaimer is one click away. -->
+      <p class="intro-safety"><span aria-hidden="true">⚠️</span> <T zh="本工具僅供一般健康教育與自我覺察之用，並非醫療器材、不是診斷或篩檢工具，無法預測任何人是否會罹患失智症。" en="This tool is for general health education and self-awareness only. It is not a medical device, not a diagnostic or screening test, and cannot predict whether anyone will develop dementia." /></p>
+
+      <!-- Intro: three toggles (story / privacy / disclaimer). Without JS all three panels show. -->
       <div class="intro-tabs" id="intro-tabs" role="tablist" aria-label="about">
         <button type="button" class="it-btn" role="tab" aria-selected="false" data-intro="story"><span class="ic-icon">📖</span><T zh="這個工具的由來" en="Why this tool exists" /></button>
         <button type="button" class="it-btn" role="tab" aria-selected="false" data-intro="privacy"><span class="ic-icon">🔒</span><T zh="資料安全" en="Your data" /></button>
         <button type="button" class="it-btn" role="tab" aria-selected="false" data-intro="warn"><span class="ic-icon">⚠️</span><T zh="重要提醒" en="Important" /></button>
       </div>
-      <div class="intro-body-wrap" id="intro-body-wrap" hidden>
+      <div class="intro-body-wrap" id="intro-body-wrap">
         <div class="intro-body" data-intro-panel="story">
             <p><T
               zh="這個工具的起點，是我參與 2026 年阿茲海默症協會國際年會（AAIC）聽的其中一場演講主題：「為什麼每個人大腦老化的速度不一樣？」失智症的大腦病變往往在發病前 15–20 年就悄悄開始，而有些推動病變的因子就在生活中。講者分享的案例讓全場震撼，好幾位不到 60 歲、高學歷、沒有慢性病、生活型態健康的人卻確診阿茲海默症，而他們的共同點是長期住在空污嚴重的地區，腦影像顯示他們的大腦比實際年齡老了 15–25 歲。學者提出的論點是，這些環境中的危險因子推動著他們的大腦老化與病變。"
@@ -60,13 +62,12 @@ const extraLd = structuredData();
               en="You can enter your residence history and basic profile to see how your accumulated 'exposome' maps to a 'relative brain-aging' figure in years — and browse each country's dementia prevalence, air pollution, aging and modifiable-risk picture on the global map. It is not a diagnosis, not a medical device, and predicts nothing about any individual — it exists only to raise awareness of the risk factors around us that we can act on early."
             /></p>
         </div>
-        <div class="intro-body" data-intro-panel="privacy" hidden>
+        <div class="intro-body" data-intro-panel="privacy">
             <p><T zh="所有計算都在你的瀏覽器內完成，資料不會上傳或儲存到任何伺服器。" en="All calculations run entirely in your browser — nothing is uploaded or stored on any server." /></p>
             <p><T zh="結果頁的「記住這次結果」是選用的：按了才會把結果摘要（日期、哪些項目要調整）存在這台裝置的瀏覽器裡，方便下次比較；不含你填的原始答案，隨時可以清除。" en="'Remember this result' on the results page is optional: only if you press it is a summary (the date and which items to work on) kept in this device's browser, so next time you can compare. Your raw answers are not stored, and you can clear it anytime." /></p>
             <p><T zh="為了少填一步，第一段居住地的「國家」會依你目前的網路所在地或瀏覽器語系自動預設（不經第三方、不會索取定位權限），你可以隨時自行更改。" en="To save a step, the first residence's country is pre-filled from your current network location or browser locale (no third party, no location-permission prompt); you can change it anytime." /></p>
         </div>
-        <div class="intro-body" data-intro-panel="warn" hidden>
-            <p><T zh="本工具僅供一般健康教育與自我覺察之用，並非醫療器材、不是診斷或篩檢工具，無法預測任何人是否會罹患失智症。" en="This tool is for general health education and self-awareness only. It is not a medical device, not a diagnostic or screening test, and cannot predict whether anyone will develop dementia." /></p>
+        <div class="intro-body" data-intro-panel="warn">
             <ul>
               <li><T zh="結果描述的是「族群層級」的關聯（來自已發表研究），而不是對「你個人」的預測；同樣的因子，每個人的結果差異其實很大。" en="Results describe population-level associations (from published research), not a prediction about you personally — individual outcomes vary a great deal." /></li>
               <li><T zh="這裡的「腦齡加速」是一個教育性的比喻數字，不是用腦部影像（MRI／EEG）量出來的真實腦齡。" en="The 'brain-age acceleration' here is an educational illustration, not a real brain age measured from imaging (MRI/EEG)." /></li>
@@ -78,14 +79,14 @@ const extraLd = structuredData();
     </section>
 
     <!-- Main tabs: keep the page short — one thing on screen at a time -->
-    <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="sections">
-      <button type="button" class="mt-btn is-active" role="tab" aria-selected="true" data-tab="calc"><span class="mt-ico">📝</span><T zh="風險因子填寫" en="Your check-in" /></button>
-      <button type="button" class="mt-btn" role="tab" aria-selected="false" data-tab="map"><span class="mt-ico">🌍</span><T zh="全球地圖" en="Global map" /></button>
-      <button type="button" class="mt-btn" role="tab" aria-selected="false" data-tab="refs"><span class="mt-ico">📚</span><T zh="資料與文獻" en="Data & sources" /></button>
+    <nav class="main-tabs" id="main-tabs" aria-label="sections">
+      <a class="mt-btn is-active" href="#tab-calc" data-tab="calc"><span class="mt-ico" aria-hidden="true">📝</span><T zh="風險因子填寫" en="Your check-in" /></a>
+      <a class="mt-btn" href="#tab-map" data-tab="map"><span class="mt-ico" aria-hidden="true">🌍</span><T zh="全球地圖" en="Global map" /></a>
+      <a class="mt-btn" href="#tab-refs" data-tab="refs"><span class="mt-ico" aria-hidden="true">📚</span><T zh="資料與文獻" en="Data & sources" /></a>
     </nav>
 
     <!-- ── Tab 1: personal check-in (wizard + method) ── -->
-    <div class="tab-panel is-active" data-panel="calc">
+    <div class="tab-panel is-active" id="tab-calc" data-panel="calc">
     <h2 class="section-heading"><T zh="個人 14 項可調整失智症風險因子填寫" en="Enter your 14 modifiable dementia risk factors" /></h2>
 
     <!-- Wizard -->
@@ -450,7 +451,7 @@ const extraLd = structuredData();
     </div><!-- /tab-panel calc -->
 
     <!-- ── Tab 2: global map ── -->
-    <div class="tab-panel" data-panel="map">
+    <div class="tab-panel" id="tab-map" data-panel="map">
     <!-- Regional map (Taiwan / Japan / Korea / China / USA / India) -->
     <section class="calc-section map-section">
       <h2 class="section-heading"><T zh="全球地圖：高齡化、認知退化與危險因子概況" en="Global map: aging, cognitive decline & risk factors" /></h2>
@@ -545,9 +546,17 @@ const extraLd = structuredData();
     </div><!-- /tab-panel map -->
 
     <!-- ── Tab 3: data coverage + references ── -->
-    <div class="tab-panel" data-panel="refs">
+    <div class="tab-panel" id="tab-refs" data-panel="refs">
+    <!-- The data-limitation line sits above the sub-tabs so no sub-tab can hide it. -->
+      <p class="calc-section-desc refs-lead"><T zh="本工具整合以下公開文獻、政府與國際組織資料庫。所有失智盛行率與腦齡數字皆為教育性模型估計，非醫療診斷。" en="This tool builds on the public literature, government, and international datasets below. All dementia-prevalence and brain-age figures are educational modelled estimates, not medical diagnoses." /></p>
+    <nav class="sub-tabs" id="refs-tabs" aria-label="data & sources">
+      <a class="st-btn is-active" href="#refs-coverage" data-sub="coverage"><T zh="資料齊全度" en="Coverage" /></a>
+      <a class="st-btn" href="#refs-aging" data-sub="aging"><T zh="各國高齡化" en="Aging by country" /></a>
+      <a class="st-btn" href="#refs-sources" data-sub="sources"><T zh="文獻與授權" en="References & licence" /></a>
+    </nav>
+
     <!-- Data-provenance / availability disclosure -->
-    <section class="calc-section calc-provenance">
+    <section class="calc-section calc-provenance sub-panel is-active" id="refs-coverage" data-sub-panel="coverage">
       <h2 class="section-heading"><T zh="資料齊全度與來源" en="Data coverage & sources" /></h2>
       <p class="calc-section-desc"><T zh="逐一揭露本工具各類資料的齊全度與出處：切換上方資料類型，表列各國的國家級／省縣級資料來源與年份。狀態：✅ 已用於工具・◐ 部分（種子估計）・○ 已找到來源待接入・— 尚無資料。皆為模型估計／最新可得估計，會持續補齊。" en="Full disclosure of each data layer's coverage and provenance: pick a data type; the table lists every country's national / sub-national source and year. Status: ✅ in the tool · ◐ partial (seed) · ○ source identified, not yet wired · — none yet. All modelled / latest-available estimates; being filled in over time." /></p>
       <div class="dp-tabs" id="dp-tabs"></div>
@@ -563,50 +572,36 @@ const extraLd = structuredData();
          Same numbers the map draws; here as text so crawlers and answer engines can cite
          them. Top-N is visible; the full list sits in a <details> so it stays in the HTML
          without costing first-paint layout. -->
-    <section class="calc-section calc-aging-tables">
+    <section class="calc-section calc-aging-tables sub-panel" id="refs-aging" data-sub-panel="aging">
       <h2 class="section-heading"><T zh="各國省縣級高齡化數據（65 歲以上人口占比）" en="Sub-national population aged 65+, by country" /></h2>
       <p class="calc-section-desc"><T
-        zh="地圖上的每一個省縣級數字，在這裡以文字列出，每筆都標明來源與年份。展開「完整列表」可看該國全部行政區。"
-        en="Every sub-national figure on the map, listed as text with its source and year. Expand “Full list” for all units in a country."
+        zh="地圖上的每一個省縣級數字，在這裡以文字列出，每筆都標明來源與年份。下表每國一列，點國名可展開該國全部行政區。"
+        en="Every sub-national figure on the map, listed as text with its source and year. One row per country below; open a country for all its units."
       /></p>
 
-      {aging.map((c) => (
-        <div class="ag-country" id={`aging-${c.cc}`}>
-          <h3 class="ag-country-name">{c.country} <span class="ag-unit-count">({c.units.length})</span></h3>
+      <!-- One row per country: the extremes are comparable at a glance (aligned columns);
+           open a row for the quotable sentence, every unit, and the source. -->
+      {aging.map((c) => { const { hi, lo, nat } = agingExtremes(c); return (
+        <details class="ag-country" id={`aging-${c.cc}`}>
+          <summary class="ag-row">
+            <span class="ag-c"><span class="ag-country-name">{c.country}</span> <span class="ag-unit-count">({c.units.length})</span></span>
+            <span class="ag-hi"><T zh="最高" en="High" /> <b>{hi.pct}%</b> <span class="ag-where">{hi.nameLocal === hi.name ? hi.name : <T zh={hi.nameLocal} en={hi.name} />}</span></span>
+            <span class="ag-lo"><T zh="最低" en="Low" /> <b>{lo.pct}%</b> <span class="ag-where">{lo.nameLocal === lo.name ? lo.name : <T zh={lo.nameLocal} en={lo.name} />}</span></span>
+            <span class="ag-nat" data-yr={c.meta.year}>{nat != null && <Fragment><T zh="全國" en="National" /> <b>{nat}%</b></Fragment>}</span>
+            <span class="ag-yr">{c.meta.year}</span>
+          </summary>
           <p class="ag-stat"><T zh={agingSentence(c, 'zh')} en={agingSentence(c, 'en')} /></p>
-          <table class="ag-table ag-table-top">
-            <caption class="visually-hidden">{c.country} — {c.meta.metric}, {c.meta.year}</caption>
-            <thead>
-              <tr>
-                <th scope="col"><T zh="行政區" en="Unit" /></th>
-                <th scope="col"><T zh="65 歲以上占比" en="Share aged 65+" /></th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.units.slice(0, AGING_TOP_N).map((u) => (
+          <div class="ag-scroll">
+            <table class="ag-table">
+              <caption class="visually-hidden">{c.country} — {c.meta.metric}, {c.meta.year} (all units)</caption>
+              <thead>
                 <tr>
-                  <th scope="row">
-                    {u.nameLocal === u.name ? u.name : <T zh={u.nameLocal} en={u.name} />}
-                    {!u.named && <span class="ag-unnamed" title={u.code}><T zh="（來源代碼，地名未確認）" en="(source code; name unverified)" /></span>}
-                  </th>
-                  <td>{u.pct}%</td>
+                  <th scope="col"><T zh="行政區" en="Unit" /></th>
+                  <th scope="col"><T zh="65 歲以上占比" en="Share aged 65+" /></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {c.units.length > AGING_TOP_N && (
-            <details class="ag-details">
-              <summary><T zh="完整列表" en="Full list" /> ({c.units.length})</summary>
-              <table class="ag-table">
-                <caption class="visually-hidden">{c.country} — {c.meta.metric}, {c.meta.year} (all units)</caption>
-                <thead>
-                  <tr>
-                    <th scope="col"><T zh="行政區" en="Unit" /></th>
-                    <th scope="col"><T zh="65 歲以上占比" en="Share aged 65+" /></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {c.units.map((u) => (
+              </thead>
+              <tbody>
+                {c.units.map((u) => (
                     <tr>
                       <th scope="row">
                         {u.nameLocal === u.name ? u.name : <T zh={u.nameLocal} en={u.name} />}
@@ -614,11 +609,10 @@ const extraLd = structuredData();
                       </th>
                       <td>{u.pct}%</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p class="ag-source">
             <T zh={`來源：${c.meta.source}（${c.meta.year} 年）`} en={`Source: ${c.meta.source} (${c.meta.year})`} />
             {c.unnamed > 0 && (
@@ -628,14 +622,13 @@ const extraLd = structuredData();
               />
             )}
           </p>
-        </div>
-      ))}
+        </details>
+      ); })}
     </section>
 
     <!-- Sources & references -->
-    <section class="calc-section calc-refs">
+    <section class="calc-section calc-refs sub-panel" id="refs-sources" data-sub-panel="sources">
       <h2 class="section-heading"><T zh="資料來源與參考文獻" en="Sources & references" /></h2>
-      <p class="calc-section-desc"><T zh="本工具整合以下公開文獻、政府與國際組織資料庫。所有失智盛行率與腦齡數字皆為教育性模型估計，非醫療診斷。" en="This tool builds on the public literature, government, and international datasets below. All dementia-prevalence and brain-age figures are educational modelled estimates, not medical diagnoses." /></p>
       <p class="calc-section-desc" style="font-size:0.78rem"><T zh="※ 資料庫類來源（GBD、內政部戶政司 #77132、日本 e-Stat、韓國 KOSIS、ACAG）均於 2026-07-14 存取；各條標註所用資料年份。" en="※ Database sources (GBD, MOI #77132, Japan e-Stat, Korea KOSIS, ACAG) were accessed 2026-07-14; each entry notes the data year used." /></p>
 
       <p class="ref-cat"><T zh="① 失智風險與腦齡模型" en="① Dementia risk & brain-age model" /></p>
@@ -729,7 +722,12 @@ const extraLd = structuredData();
   .calc-hero { margin-bottom: var(--spacing-md); }
   .calc-hero h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); margin-bottom: 0.6rem; }
   .calc-subtitle { color: var(--color-text-muted); font-size: 1rem; line-height: 1.7; max-width: 720px; }
-  .calc-tagline { color: var(--color-text-muted); font-size: 1rem; line-height: 1.7; max-width: 760px; margin: 0.5rem 0 1.1rem; }
+  .calc-tagline { color: var(--color-text-muted); font-size: 1rem; line-height: 1.7; max-width: 760px; margin: 0.5rem 0 0.6rem; }
+  .intro-safety {
+    font-size: 0.82rem; line-height: 1.6; color: var(--color-text-muted); max-width: 760px;
+    margin: 0 0 1rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--color-warn); background: var(--color-surface);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
 
   /* Intro: three tabs + one panel — the tab row never reflows, so nothing jumps on click */
   .intro-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
@@ -744,6 +742,8 @@ const extraLd = structuredData();
   .it-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   .it-btn.is-active { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-surface); }
   .ic-icon { font-size: 1.05rem; line-height: 1; flex: none; }
+  :global(html.js) .intro-body-wrap:not(.is-open), :global(html.js) .intro-body:not(.is-open) { display: none; }
+  :global(html:not(.js)) .intro-body + .intro-body { margin-top: 1rem; }
   .intro-body-wrap {
     background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md);
     padding: 1rem 1.15rem; margin-bottom: var(--spacing-lg); box-shadow: var(--card-shadow);
@@ -771,8 +771,31 @@ const extraLd = structuredData();
   .mt-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   .mt-btn.is-active { color: var(--color-accent); border-bottom-color: var(--color-accent); }
   .mt-ico { font-size: 1.05rem; line-height: 1; }
-  .tab-panel { display: none; }
-  .tab-panel.is-active { display: block; }
+  /* Without JS every panel shows and the tab row works as jump links (crawlers, no-JS readers).
+     html.js is set in <head> before render, so there is no flash of all panels. */
+  :global(html.js) .tab-panel:not(.is-active),
+  :global(html.js) .sub-panel:not(.is-active) { display: none; }
+  @media (max-width: 480px) {
+    .main-tabs { gap: 0; }
+    .mt-btn { flex: 1 1 0; justify-content: center; font-size: 0.86rem; padding: 0.7rem 0.3rem; }
+    .mt-ico { display: none; }
+  }
+
+  /* Sub-tabs inside a panel: segmented control, visually distinct from the main tab row */
+  .sub-tabs {
+    display: flex; gap: 0.25rem; padding: 0.25rem; margin: 0 0 var(--spacing-md);
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  }
+  .st-btn {
+    flex: 1 1 0; text-align: center; padding: 0.5rem 0.4rem; border-radius: 6px; min-height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.88rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none;
+  }
+  .st-btn:hover { color: var(--color-text); }
+  .st-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+  .st-btn.is-active { background: var(--card-bg); color: var(--color-accent); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .refs-lead { margin-bottom: 0.8rem; }
+  .mt-btn { text-decoration: none; }
 
   .calc-section { margin-bottom: var(--spacing-xl); }
   .calc-section-desc { color: var(--color-text-muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 1rem; }
@@ -1155,8 +1178,36 @@ const extraLd = structuredData();
   }
 
   /* Admin-1 aging tables (build-time rendered) */
-  .ag-country { margin-bottom: 1.6rem; }
-  .ag-country-name { font-size: 0.95rem; margin: 0 0 0.35rem; }
+  .ag-country { border-bottom: 1px solid var(--color-border); }
+  .ag-country:first-of-type { border-top: 1px solid var(--color-border); }
+  .ag-row {
+    cursor: pointer; list-style: none; min-height: 44px; padding: 0.5rem 0.3rem;
+    display: grid; grid-template-columns: 1.1rem minmax(7.5rem, 1.1fr) 1.6fr 1.6fr 0.9fr 3rem; gap: 0.2rem 0.75rem; align-items: baseline;
+    font-size: 0.8rem; font-variant-numeric: tabular-nums;
+  }
+  .ag-row::-webkit-details-marker { display: none; }
+  .ag-row::before { content: '▸'; color: var(--color-text-muted); transition: transform 0.15s; }
+  .ag-country[open] > .ag-row::before { transform: rotate(90deg); }
+  .ag-row b { font-weight: 600; }
+  .ag-where { color: var(--color-text-muted); font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ag-hi, .ag-lo { display: flex; gap: 0.3rem; min-width: 0; align-items: baseline; }
+  .ag-hi > :global(*), .ag-lo > :global(*) { flex: none; white-space: nowrap; }
+  .ag-hi > .ag-where, .ag-lo > .ag-where { flex: 0 1 auto; min-width: 0; }
+  .ag-yr { color: var(--color-text-muted); text-align: right; }
+  @media (max-width: 640px) {
+    /* two lines: country · national · year / high · low */
+    .ag-row { grid-template-columns: 1.1rem 1fr 1fr; }
+    .ag-c { grid-column: 2; grid-row: 1; }
+    .ag-nat { grid-column: 3; grid-row: 1; text-align: right; }
+    .ag-yr { display: none; }
+    .ag-nat::after { content: ' · ' attr(data-yr); color: var(--color-text-muted); }
+    .ag-hi { grid-column: 2; } .ag-lo { grid-column: 3; }
+  }
+  .ag-row:hover .ag-country-name { color: var(--color-accent); }
+  .ag-country[open] { padding-bottom: 1rem; }
+  .ag-country:target > .ag-row { background: var(--color-surface); border-radius: var(--radius-sm); }
+  .ag-country-name { font-size: 0.92rem; font-weight: 600; }
+  .ag-scroll { max-height: 420px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
   .ag-unit-count { font-weight: 400; font-size: 0.78rem; color: var(--color-text-muted); }
   .ag-stat { font-size: 0.82rem; line-height: 1.6; margin: 0 0 0.5rem; }
   .ag-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
@@ -1167,9 +1218,6 @@ const extraLd = structuredData();
   }
   .ag-table tbody th { font-weight: 400; }
   .ag-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .ag-details { margin-top: 0.4rem; }
-  .ag-details > summary { cursor: pointer; font-size: 0.78rem; color: var(--color-accent); }
-  .ag-details > .ag-table { margin-top: 0.4rem; }
   .ag-source { font-size: 0.72rem; color: var(--color-text-muted); margin: 0.4rem 0 0; }
   .ag-unnamed { font-size: 0.7rem; color: var(--color-text-muted); margin-left: 0.3rem; }
 
@@ -2204,8 +2252,8 @@ function showIntro(name) {
   const wrap = document.getElementById('intro-body-wrap');
   if (!wrap) return;
   introOpen = (introOpen === name) ? null : name;
-  wrap.hidden = introOpen === null;
-  wrap.querySelectorAll('.intro-body').forEach(p => { p.hidden = p.dataset.introPanel !== introOpen; });
+  wrap.classList.toggle('is-open', introOpen !== null);
+  wrap.querySelectorAll('.intro-body').forEach(p => { p.classList.toggle('is-open', p.dataset.introPanel === introOpen); });
   document.querySelectorAll('.it-btn').forEach(b => {
     const on = b.dataset.intro === introOpen;
     b.classList.toggle('is-active', on);
@@ -2213,16 +2261,75 @@ function showIntro(name) {
   });
 }
 
-/* ── Main tabs (check-in / map / references) ── */
-let currentTab = 'calc';
-function showTab(name) {
-  currentTab = name;
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === name));
-  document.querySelectorAll('.mt-btn').forEach(b => {
-    const on = b.dataset.tab === name;
+/* ── Tabs: shared ARIA + keyboard + URL hash ──
+   Tabs are <a href="#id"> so they work as jump links without JS. With JS:
+   - role/aria set here (progressive enhancement), roving tabindex, ←/→/Home/End;
+   - the hash names a panel, sub-panel or anything inside one (#tab-map, #refs-aging,
+     #aging-tw): routeTo() opens every tab on the way and opens a target <details>;
+   - each click pushes a history entry, so Back returns to the previous tab. */
+function markTabs(btns, isOn) {
+  btns.forEach(b => {
+    const on = isOn(b);
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
   });
+}
+function enhanceTablist(list) {
+  if (!list) return;
+  list.setAttribute('role', 'tablist');
+  const btns = [...list.querySelectorAll('a[href^="#"]')];
+  btns.forEach(b => {
+    const id = b.getAttribute('href').slice(1);
+    b.setAttribute('role', 'tab');
+    b.id = b.id || `tab-btn-${id}`;
+    b.setAttribute('aria-controls', id);
+    const panel = document.getElementById(id);
+    if (panel) { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', b.id); }
+  });
+  markTabs(btns, b => b.classList.contains('is-active'));
+  const activate = (b, push) => {
+    if (location.hash !== b.hash) history[push ? 'pushState' : 'replaceState'](null, '', b.hash);
+    routeTo(b.hash.slice(1), { scroll: list.id === 'main-tabs' ? 'tabs' : 'none' });
+  };
+  list.addEventListener('click', e => {
+    const b = e.target.closest('a[href^="#"]'); if (!b) return;
+    e.preventDefault();
+    activate(b, true);
+  });
+  list.addEventListener('keydown', e => {
+    const i = btns.indexOf(document.activeElement); if (i < 0) return;
+    const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: btns.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    const next = btns[(j + btns.length) % btns.length];
+    next.focus(); activate(next, false); // arrows browse without stacking history entries
+  });
+}
+function showSub(name) {
+  document.querySelectorAll('.sub-panel').forEach(p => p.classList.toggle('is-active', p.dataset.subPanel === name));
+  markTabs(document.querySelectorAll('.st-btn'), b => b.dataset.sub === name);
+}
+function routeTo(id, { scroll = 'target' } = {}) {
+  const el = id && document.getElementById(id);
+  if (!el) { showTab('calc', { scroll: false }); return; }
+  const sub = el.closest('.sub-panel');
+  if (sub) showSub(sub.dataset.subPanel);
+  const panel = el.closest('.tab-panel');
+  showTab(panel ? panel.dataset.panel : 'calc', { scroll: scroll === 'tabs' });
+  if (el.tagName === 'DETAILS') el.open = true;
+  if (scroll === 'target' && !el.classList.contains('tab-panel')) {
+    requestAnimationFrame(() => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - headerOffset() - 8 }));
+  }
+}
+window.addEventListener('popstate', () => routeTo(location.hash.slice(1), { scroll: 'tabs' }));
+
+/* ── Main tabs (check-in / map / references) ── */
+let currentTab = 'calc';
+function showTab(name, { scroll = true } = {}) {
+  currentTab = name;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('is-active', p.dataset.panel === name));
+  markTabs(document.querySelectorAll('.mt-btn'), b => b.dataset.tab === name);
   if (name === 'calc') fitWizardHeight();
   // Leaflet/globe were sized while their panel was display:none (→ 0×0); re-measure on reveal.
   if (name === 'map') {
@@ -2232,7 +2339,7 @@ function showTab(name) {
     }, 60);
   }
   const tabs = document.getElementById('main-tabs');
-  if (tabs) window.scrollTo({ top: tabs.getBoundingClientRect().top + window.scrollY - headerOffset(), behavior: 'smooth' });
+  if (tabs && scroll) window.scrollTo({ top: tabs.getBoundingClientRect().top + window.scrollY - headerOffset(), behavior: 'smooth' });
 }
 
 /* ── Language re-render ── */
@@ -3066,11 +3173,9 @@ async function init() {
   const addLast = $('res-add-last');
   if (addLast) addLast.addEventListener('click', () => insertResidence(residences.length - 1, 'below'));
   // main tabs
-  const tabs = $('main-tabs');
-  if (tabs) tabs.addEventListener('click', e => {
-    const b = e.target.closest('[data-tab]'); if (!b) return;
-    showTab(b.dataset.tab);
-  });
+  enhanceTablist($('main-tabs'));
+  enhanceTablist($('refs-tabs'));
+  if (location.hash) routeTo(location.hash.slice(1));
   const itabs = $('intro-tabs');
   if (itabs) itabs.addEventListener('click', e => {
     const b = e.target.closest('[data-intro]'); if (!b) return;
